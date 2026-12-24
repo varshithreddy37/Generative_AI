@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformer Model Comparison</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f3f8;
+            margin: 0;
+            padding: 25px;
+        }
+
+        h1, .subtitle {
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #555;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        label {
+            display: block;
+            margin: 12px 0 6px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        button {
+            background: #2463d3;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            margin-top: 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1749a5;
+        }
+
+        pre {
+            background: #f0f2f6;
+            padding: 15px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            border-radius: 5px;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Transformer Model Comparison</h1>
+    <p class="subtitle">BERT vs DistilGPT-2 vs Flan-T5</p>
+
+    <div class="card">
+        <h3>Compare Models</h3>
+
+        <label>BERT sentence (include [MASK]):</label>
+        <input id="bert" value="The data structure that uses LIFO order is a [MASK].">
+
+        <label>Question or sentence:</label>
+        <textarea id="question" rows="2">Which data structure uses LIFO order?</textarea>
+
+        <label>Optional context:</label>
+        <textarea id="context" rows="2" placeholder="Enter additional context (optional)"></textarea>
+
+        <button onclick="compareModels()">Compare Models</button>
+
+        <div id="results"></div>
+    </div>
+
+    <div class="card">
+        <h3>Golden Set Evaluation</h3>
+        <p>Evaluate all five predefined questions.</p>
+
+        <button onclick="runGolden()">Run Golden Evaluation</button>
+
+        <div id="golden"></div>
+    </div>
+
+</div>
+
+<script>
+async function compareModels() {
+    const results = document.getElementById("results");
+    results.innerHTML = "Loading models and generating answers...";
+
+    try {
+        const response = await fetch("/compare", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                bert_text: document.getElementById("bert").value,
+                text: document.getElementById("question").value,
+                context: document.getElementById("context").value
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        results.innerHTML = `
+            <h3>Comparison Results</h3>
+            <h4>BERT (${data.bert_ms} ms)</h4>
+            <pre>${JSON.stringify(data.bert, null, 2)}</pre>
+
+            <h4>GPT-2 (${data.gpt2_ms} ms)</h4>
+            <pre>${data.gpt2}</pre>
+
+            <h4>Flan-T5 (${data.flan_ms} ms)</h4>
+            <pre>${data.flan}</pre>
+        `;
+    } catch (error) {
+        results.innerHTML = `<p class="error">${error.message}</p>`;
+    }
+}
+
+async function runGolden() {
+    const output = document.getElementById("golden");
+    output.innerHTML = "Evaluating all five questions...";
+
+    try {
+        const response = await fetch("/golden");
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        output.innerHTML = `
+            <h3>Model Scores</h3>
+            <pre>${JSON.stringify(data.score, null, 2)}</pre>
+            <h3>Individual Results</h3>
+            <pre>${JSON.stringify(data.rows, null, 2)}</pre>
+        `;
+    } catch (error) {
+        output.innerHTML = `<p class="error">${error.message}</p>`;
+    }
+}
+</script>
+
+</body>
+</html>
