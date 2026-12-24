@@ -1,0 +1,37 @@
+[
+  {
+    "id": "q01",
+    "type": "factual",
+    "lang": "en",
+    "question": "What is the time complexity of binary search?",
+    "must_any": ["log"]
+  },
+  {
+    "id": "q02",
+    "type": "factual",
+    "lang": "en",
+    "question": "Which data structure follows LIFO (last in, first out) order?",
+    "must_any": ["stack"]
+  },
+  {
+    "id": "q03",
+    "type": "factual",
+    "lang": "en",
+    "question": "Which data structure does breadth-first search use?",
+    "must_any": ["queue"]
+  },
+  {
+    "id": "q04",
+    "type": "factual",
+    "lang": "en",
+    "question": "What is the worst-case time complexity of quicksort?",
+    "must_any": ["n^2", "n²", "quadratic"]
+  },
+  {
+    "id": "q05",
+    "type": "factual",
+    "lang": "en",
+    "question": "Does binary search need a sorted array?",
+    "must_any": ["yes"]
+  }
+]

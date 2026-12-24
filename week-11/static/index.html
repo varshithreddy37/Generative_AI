@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sampling Experiment</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f4f8;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000018;
+        }
+
+        h1 {
+            color: #243b64;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            font-weight: bold;
+        }
+
+        select, input, textarea, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 7px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 130px;
+        }
+
+        button {
+            background: #2459a6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background: #173e78;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 15px;
+            background: #f2f4f8;
+            border-radius: 8px;
+            white-space: pre-wrap;
+        }
+
+        .value {
+            font-weight: normal;
+            color: #2459a6;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Temperature / Top-K / Top-P Experiment</h1>
+    <p>Test how different sampling settings affect model responses.</p>
+
+    <label for="questionSelect">Choose a question</label>
+    <select id="questionSelect">
+        <option value="">Loading questions...</option>
+    </select>
+
+    <label for="customQuestion">Or enter your own question</label>
+    <textarea id="customQuestion" placeholder="Type your question here..."></textarea>
+
+    <label for="temperature">
+        Temperature: <span class="value" id="temperatureValue">0.7</span>
+    </label>
+    <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7">
+
+    <label for="topK">
+        Top-K: <span class="value" id="topKValue">50</span>
+    </label>
+    <input type="range" id="topK" min="0" max="100" step="1" value="50">
+
+    <label for="topP">
+        Top-P: <span class="value" id="topPValue">0.9</span>
+    </label>
+    <input type="range" id="topP" min="0.1" max="1" step="0.05" value="0.9">
+
+    <button onclick="generateAnswer()">Generate Answer</button>
+
+    <div class="result" id="result">Your answer will appear here.</div>
+</div>
+
+<script>
+    const questionSelect = document.getElementById("questionSelect");
+    const customQuestion = document.getElementById("customQuestion");
+    const resultBox = document.getElementById("result");
+
+    const temperature = document.getElementById("temperature");
+    const topK = document.getElementById("topK");
+    const topP = document.getElementById("topP");
+
+    temperature.addEventListener("input", () => {
+        document.getElementById("temperatureValue").textContent = temperature.value;
+    });
+
+    topK.addEventListener("input", () => {
+        document.getElementById("topKValue").textContent = topK.value;
+    });
+
+    topP.addEventListener("input", () => {
+        document.getElementById("topPValue").textContent = topP.value;
+    });
+
+    async function loadQuestions() {
+        try {
+            const response = await fetch("/questions");
+            const data = await response.json();
+
+            questionSelect.innerHTML = '<option value="">Select a question</option>';
+
+            data.questions.forEach(question => {
+                const option = document.createElement("option");
+                option.value = question.question;
+                option.textContent = question.id + " - " + question.question;
+                questionSelect.appendChild(option);
+            });
+        } catch (error) {
+            questionSelect.innerHTML = '<option value="">Could not load questions</option>';
+        }
+    }
+
+    async function generateAnswer() {
+        const question = customQuestion.value.trim() || questionSelect.value;
+
+        if (!question) {
+            alert("Please select or enter a question.");
+            return;
+        }
+
+        resultBox.textContent = "Generating answer... Please wait.";
+
+        try {
+            const response = await fetch("/generate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    question: question,
+                    temperature: Number(temperature.value),
+                    top_k: Number(topK.value),
+                    top_p: Number(topP.value)
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Request failed");
+            }
+
+            resultBox.textContent = data.answer;
+        } catch (error) {
+            resultBox.textContent = "Error: " + error.message;
+        }
+    }
+
+    loadQuestions();
+</script>
+</body>
+</html>
